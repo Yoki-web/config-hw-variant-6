@@ -1,0 +1,39 @@
+start: declaration* value
+declaration: NAME ":=" value
+
+?value: NUMBER -> number
+      | ADD_OP NUMBER -> signed_number
+      | STRING -> string
+      | array
+      | dictionary
+      | "?(" expression ")"
+
+array: "{" [value ("," value)* ","?] "}"
+dictionary: "$[" [entry ("," entry)* ","?] "]"
+entry: NAME ":" value
+
+?expression: term
+           | expression ADD_OP term -> arithmetic
+?term: atom
+     | term MUL_OP atom -> arithmetic
+?atom: value
+     | EXPR_INTEGER -> number
+     | ADD_OP EXPR_INTEGER -> signed_number
+     | NAME -> reference
+     | NAME "(" [expression ("," expression)*] ")" -> call
+     | "(" expression ")"
+
+NAME: /[_a-zA-Z]+/
+NUMBER: /\d+\.\d+/
+EXPR_INTEGER: /\d+(?![\d.])/
+STRING: /"(?:[^"\\\x00-\x1f]|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*"/
+ADD_OP: "+" | "-"
+MUL_OP: "*" | "/"
+
+LINE_COMMENT: /\\[^\r\n]*/
+BLOCK_COMMENT: /=begin(?!\w)[\s\S]*?=cut(?!\w)/
+
+%import common.WS
+%ignore WS
+%ignore LINE_COMMENT
+%ignore BLOCK_COMMENT
