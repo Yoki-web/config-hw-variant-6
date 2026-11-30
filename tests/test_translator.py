@@ -1,5 +1,3 @@
-"""Проверки синтаксиса и вычислений варианта 6."""
-
 from io import StringIO
 import unittest
 
@@ -8,10 +6,7 @@ from src.translator import translate
 
 
 class TranslatorTests(unittest.TestCase):
-    """Входные конструкции и сообщения об ошибках."""
-
     def translate(self, source):
-        """Вычислить значение для сравнения."""
         return translate(source, StringIO())
 
     def test_signed_decimal_numbers(self):

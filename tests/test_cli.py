@@ -1,5 +1,4 @@
-"""Проверки стандартных потоков CLI."""
-
+import os
 import subprocess
 import sys
 import unittest
@@ -12,7 +11,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def run_cli(source: bytes) -> subprocess.CompletedProcess:
-    """Запустить транслятор отдельным процессом."""
     return subprocess.run(
         [sys.executable, "-B", "-m", "src.main"],
         input=source,
@@ -24,8 +22,6 @@ def run_cli(source: bytes) -> subprocess.CompletedProcess:
 
 
 class CliTests(unittest.TestCase):
-    """Проверки кодов завершения и содержимого потоков."""
-
     def test_yaml_round_trip_with_utf8_bom(self):
         source = '$[on: "true", title: "Проба", data: {"2.0", -1.2, ""}]'
         result = run_cli(source.encode("utf-8-sig"))
@@ -59,6 +55,20 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, b"")
         self.assertIn("UTF-8", result.stderr.decode())
+
+    @unittest.skipUnless(sys.platform == "win32", "Требуется Windows")
+    def test_windows_launcher_reads_file(self):
+        result = subprocess.run(
+            ["cmd.exe", "/d", "/c", "run.bat", r"examples\web.cfg"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            cwd=ROOT,
+            env=dict(os.environ, PYTHON=sys.executable),
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(yaml.safe_load(result.stdout)["service"], "Каталог")
 
     def test_examples(self):
         cases = {

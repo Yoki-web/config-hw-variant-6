@@ -1,5 +1,3 @@
-"""Разбор текста и координаты ошибок."""
-
 from lark import Lark, Tree, UnexpectedInput, UnexpectedToken
 
 
@@ -12,14 +10,11 @@ PARSER = Lark.open(
 
 
 class ConfigError(ValueError):
-    """Ошибка с координатами во входном тексте."""
-
     def __init__(self, line: int, column: int, message: str):
         super().__init__(f"Строка {line}, столбец {column}: {message}")
 
 
 def syntax_error(source: str, error: UnexpectedInput) -> ConfigError:
-    """Преобразовать ошибку Lark в сообщение для пользователя."""
     if not isinstance(error, UnexpectedToken):
         message = f"неожиданный символ {error.char!r}"
     elif error.token.type == "$END":
@@ -32,7 +27,6 @@ def syntax_error(source: str, error: UnexpectedInput) -> ConfigError:
 
 
 def parse(source: str) -> Tree:
-    """Построить дерево разбора."""
     try:
         return PARSER.parse(source)
     except UnexpectedInput as error:

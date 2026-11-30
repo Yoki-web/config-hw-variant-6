@@ -1,5 +1,3 @@
-"""Чтение конфигурации и вывод YAML."""
-
 import sys
 
 import yaml
@@ -9,7 +7,6 @@ from .translator import translate
 
 
 def main() -> int:
-    """Выполнить трансляцию через стандартные потоки."""
     sys.stderr.reconfigure(encoding="utf-8")
     try:
         source = sys.stdin.buffer.read().decode("utf-8-sig")
