@@ -1,0 +1,61 @@
+"""Проверки стандартных потоков CLI."""
+
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_cli(source: bytes) -> subprocess.CompletedProcess:
+    """Запустить транслятор отдельным процессом."""
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "src.main"],
+        input=source,
+        capture_output=True,
+        cwd=ROOT,
+        timeout=10,
+        check=False,
+    )
+
+
+class CliTests(unittest.TestCase):
+    """Проверки кодов завершения и содержимого потоков."""
+
+    def test_yaml_round_trip_with_utf8_bom(self):
+        source = '$[on: "true", title: "Проба", data: {"2.0", -1.2, ""}]'
+        result = run_cli(source.encode("utf-8-sig"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, b"")
+        self.assertIn("Проба".encode(), result.stdout)
+        self.assertEqual(yaml.safe_load(result.stdout), {
+            "on": "true", "title": "Проба", "data": ["2.0", -1.2, ""],
+        })
+
+    def test_print_writes_to_stderr(self):
+        result = run_cli('?(print("Готово"))'.encode())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(yaml.safe_load(result.stdout), "Готово")
+        self.assertEqual(result.stderr.decode().strip(), "Готово")
+
+    def test_syntax_error_leaves_stdout_empty(self):
+        result = run_cli(b'a := ?(print(1))\r\n$[name: {1.0 2.0}]\r\n')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn("Строка 2, столбец", result.stderr.decode())
+
+    def test_evaluation_error_leaves_stdout_empty(self):
+        result = run_cli(b'$[a: 1.0, b: ?(1 / 0)]')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn("деление на ноль", result.stderr.decode())
+
+    def test_invalid_utf8(self):
+        result = run_cli(b'"\xff"')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn("UTF-8", result.stderr.decode())
