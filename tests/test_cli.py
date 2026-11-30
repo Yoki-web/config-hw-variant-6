@@ -59,3 +59,20 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, b"")
         self.assertIn("UTF-8", result.stderr.decode())
+
+    def test_examples(self):
+        cases = {
+            "web.cfg": ("cache_sizes_mb", [128.0, 256.0, 512.0], ""),
+            "greenhouse.cfg": ("thresholds_c", [24.0, 25.0], "24.5"),
+            "bakery.cfg": ("plan", {
+                "total_loaves": 24.0, "loaves_per_batch": 8.0,
+                "flour_kg": 12.0,
+            }, ""),
+        }
+        for filename, (key, expected, message) in cases.items():
+            with self.subTest(example=filename):
+                source = (ROOT / "examples" / filename).read_bytes()
+                result = run_cli(source)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(yaml.safe_load(result.stdout)[key], expected)
+                self.assertEqual(result.stderr.decode().strip(), message)
